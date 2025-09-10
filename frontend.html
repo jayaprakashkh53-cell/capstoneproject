@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Footprint Calculator</title>
+    
+  <link rel="stylesheet"   href="stylesheet.css" >     </head>
+<body>
+    <div class="container">
+        <div class="header floating-animation">
+            <h1><span class="water-drop"></span>Water Footprint Calculator</h1>
+            <p>Calculate your daily water footprint across different categories of items. Understanding your water consumption helps make more sustainable choices for our planet's future.</p>
+        </div>
+
+        <div class="calculator-section">
+            <div class="calculator-card">
+                <h2><span class="water-drop"></span>Daily Use Categories</h2>
+                <div class="category-grid" id="categoryGrid">
+                    <!-- Categories will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="calculator-card">
+                <h2><span class="water-drop"></span>Item Calculator</h2>
+                <div id="itemCalculator">
+                    <p>Select a category to start calculating your water footprint!</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <div class="results-header">
+                <h2>Your Water Footprint</h2>
+                <div class="total-footprint" id="totalFootprint">0 Liters</div>
+                <p>Total daily water consumption from selected items</p>
+            </div>
+
+            <div class="category-breakdown" id="categoryBreakdown">
+                <!-- Breakdown will be populated by JavaScript -->
+            </div>
+
+            <div class="chart-container">
+                <h3>Water Usage by Category</h3>
+                <div class="bar-chart" id="barChart">
+                    <!-- Chart will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="insights" id="insights">
+                <h3>💡 Water Conservation Insights</h3>
+                <div id="insightsList">
+                    <!-- Insights will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="reset-btn" onclick="resetCalculator()">Reset Calculator</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Water footprint data (in liters)
+        const waterFootprintData = {
+            food: {
+                name: "Food & Beverages",
+                items: {
+                    "Apple (1 piece)": 125,
+                    "Banana (1 piece)": 160,
+                    "Orange (1 piece)": 140,
+                    "Bread (1 slice)": 40,
+                    "Rice (1 cup cooked)": 400,
+                    "Pasta (1 cup cooked)": 220,
+                    "Chicken (100g)": 430,
+                    "Beef (100g)": 1540,
+                    "Egg (1 piece)": 135,
+                    "Milk (1 glass)": 200,
+                    "Coffee (1 cup)": 140,
+                    "Tea (1 cup)": 35
+                }
+            },
+            clothing: {
+                name: "Clothing & Textiles",
+                items: {
+                    "Cotton T-shirt": 2700,
+                    "Jeans": 7600,
+                    "Cotton dress": 2900,
+                    "Wool sweater": 4500,
+                    "Cotton socks (pair)": 300,
+                    "Cotton underwear": 400,
+                    "Leather shoes (pair)": 8000,
+                    "Cotton bedsheet": 5000
+                }
+            },
+            personal: {
+                name: "Personal Care",
+                items: {
+                    "Shower (5 minutes)": 95,
+                    "Bath": 150,
+                    "Teeth brushing": 12,
+                    "Hand washing": 6,
+                    "Shampoo (per use)": 25,
+                    "Soap (per use)": 8,
+                    "Toilet paper (10 sheets)": 37,
+                    "Toothpaste (per use)": 5
+                }
+            },
+            household: {
+                name: "Household Items",
+                items: {
+                    "Dishwashing (hand)": 103,
+                    "Dishwasher cycle": 54,
+                    "Washing machine cycle": 165,
+                    "Toilet flush": 19,
+                    "Garden watering (1 hour)": 1020,
+                    "Car washing": 300,
+                    "Cooking (per meal)": 25,
+                    "Cleaning floors": 45
+                }
+            },
+            technology: {
+                name: "Technology & Electronics",
+                items: {
+                    "Smartphone (daily use)": 12.3,
+                    "Laptop (8 hours use)": 25.5,
+                    "Desktop computer (8 hours)": 45.2,
+                    "Tablet (daily use)": 15.8,
+                    "TV (4 hours watching)": 32.1,
+                    "Gaming console (4 hours)": 28.7
+                }
+            }
+        };
+
+        let totalFootprint = 0;
+        let categoryTotals = {};
+        let currentQuantities = {};
+
+        function initializeCalculator() {
+            const categoryGrid = document.getElementById('categoryGrid');
+            categoryGrid.innerHTML = '';
+
+            Object.keys(waterFootprintData).forEach(categoryKey => {
+                const category = waterFootprintData[categoryKey];
+                const categoryCard = document.createElement('div');
+                categoryCard.className = 'category-card';
+                categoryCard.onclick = () => selectCategory(categoryKey);
+                
+                categoryCard.innerHTML = `
+                    <h3>${category.name}</h3>
+                    <p>${Object.keys(category.items).length} items available</p>
+                    <div class="water-amount" id="total-${categoryKey}">0 L</div>
+                `;
+                
+                categoryGrid.appendChild(categoryCard);
+                categoryTotals[categoryKey] = 0;
+            });
+            
+            updateResults();
+        }
+
+        function selectCategory(categoryKey) {
+            // Remove active class from all cards
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // Add active class to selected card
+            event.target.closest('.category-card').classList.add('active');
+            
+            const category = waterFootprintData[categoryKey];
+            const itemCalculator = document.getElementById('itemCalculator');
+            
+            let html = <h3>${category.name}</h3>;
+            
+            Object.entries(category.items).forEach(([item, waterAmount]) => {
+                const key = ${categoryKey}-${item};
+                const currentQty = currentQuantities[key] || 0;
+                
+                html += `
+                    <div class="item-row">
+                        <span>${item}</span>
+                        <div class="item-input">
+                            <input type="number" min="0" max="50" value="${currentQty}" 
+                                   onchange="updateQuantity('${categoryKey}', '${item}', ${waterAmount}, this.value)">
+                            <label>qty</label>
+                        </div>
+                        <span class="water-amount">${waterAmount} L each</span>
+                    </div>
+                `;
+            });
+            
+            itemCalculator.innerHTML = html;
+        }
+
+        function updateQuantity(categoryKey, item, waterPerUnit, quantity) {
+            const key = ${categoryKey}-${item};
+            const oldQty = currentQuantities[key] || 0;
+            const newQty = parseInt(quantity) || 0;
+            
+            currentQuantities[key] = newQty;
+            
+            // Update category total
+            const difference = (newQty - oldQty) * waterPerUnit;
+            categoryTotals[categoryKey] += difference;
+            totalFootprint += difference;
+            
+            updateResults();
+        }
+
+        function updateResults() {
+            // Update total footprint
+            document.getElementById('totalFootprint').textContent = ${totalFootprint.toFixed(1)} Liters;
+            
+            // Update category totals in the grid
+            Object.keys(categoryTotals).forEach(categoryKey => {
+                const element = document.getElementById(total-${categoryKey});
+                if (element) {
+                    element.textContent = ${categoryTotals[categoryKey].toFixed(1)} L;
+                }
+            });
+            
+            // Update breakdown cards
+            updateBreakdown();
+            
+            // Update chart
+            updateChart();
+            
+            // Update insights
+            updateInsights();
+        }
+
+        function updateBreakdown() {
+            const breakdown = document.getElementById('categoryBreakdown');
+            breakdown.innerHTML = '';
+            
+            Object.entries(categoryTotals).forEach(([categoryKey, total]) => {
+                if (total > 0) {
+                    const category = waterFootprintData[categoryKey];
+                    const card = document.createElement('div');
+                    card.className = 'breakdown-card';
+                    card.innerHTML = `
+                        <h4>${category.name}</h4>
+                        <div class="breakdown-amount">${total.toFixed(1)} L</div>
+                        <div>${((total / totalFootprint) * 100).toFixed(1)}%</div>
+                    `;
+                    breakdown.appendChild(card);
+                }
+            });
+        }
+
+        function updateChart() {
+            const chart = document.getElementById('barChart');
+            chart.innerHTML = '';
+            
+            const maxValue = Math.max(...Object.values(categoryTotals));
+            if (maxValue === 0) return;
+            
+            Object.entries(categoryTotals).forEach(([categoryKey, total]) => {
+                if (total > 0) {
+                    const category = waterFootprintData[categoryKey];
+                    const height = (total / maxValue) * 150;
+                    
+                    const bar = document.createElement('div');
+                    bar.className = 'bar';
+                    bar.style.height = ${height}px;
+                    bar.innerHTML = `
+                        <div class="bar-value">${total.toFixed(1)}L</div>
+                        <div class="bar-label">${category.name}</div>
+                    `;
+                    chart.appendChild(bar);
+                }
+            });
+        }
+
+        function updateInsights() {
+            const insights = document.getElementById('insightsList');
+            insights.innerHTML = '';
+            
+            if (totalFootprint === 0) {
+                insights.innerHTML = '<div class="insight-item">Start adding items to see personalized water conservation tips!</div>';
+                return;
+            }
+            
+            const insightMessages = [];
+            
+            // Total footprint insights
+            if (totalFootprint > 500) {
+                insightMessages.push("Your water footprint is quite high. Consider reducing consumption in your highest categories.");
+            } else if (totalFootprint > 200) {
+                insightMessages.push("You're doing well! Look for small improvements in high-impact areas.");
+            } else {
+                insightMessages.push("Great job! You have a relatively low water footprint.");
+            }
+            
+            // Category-specific insights
+            const highestCategory = Object.entries(categoryTotals).reduce((a, b) => a[1] > b[1] ? a : b);
+            if (highestCategory[1] > 0) {
+                const categoryName = waterFootprintData[highestCategory[0]].name;
+                insightMessages.push(${categoryName} is your highest water usage category. Focus improvements here for maximum impact.);
+            }
+            
+            // Specific recommendations
+            if (categoryTotals.food > totalFootprint * 0.5) {
+                insightMessages.push("Consider reducing meat consumption and choosing locally grown produce to lower your food water footprint.");
+            }
+            
+            if (categoryTotals.clothing > 100) {
+                insightMessages.push("Choose quality clothing that lasts longer and consider second-hand options to reduce textile water usage.");
+            }
+            
+            if (categoryTotals.personal > 100) {
+                insightMessages.push("Try shorter showers and turning off water while brushing teeth to reduce personal care water usage.");
+            }
+            
+            insightMessages.forEach(message => {
+                const item = document.createElement('div');
+                item.className = 'insight-item';
+                item.textContent = message;
+                insights.appendChild(item);
+            });
+        }
+
+        function resetCalculator() {
+            totalFootprint = 0;
+            categoryTotals = {};
+            currentQuantities = {};
+            
+            Object.keys(waterFootprintData).forEach(key => {
+                categoryTotals[key] = 0;
+            });
+            
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            document.getElementById('itemCalculator').innerHTML = '<p>Select a category to start calculating your water footprint!</p>';
+            
+            updateResults();
+        }
+
+        // Initialize the calculator when the page loads
+        initializeCalculator();
+    </script>
+</body>
+</html>
